@@ -1,0 +1,169 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Для любимой ❤️</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;min-height:100vh;overflow:hidden;
+ background:radial-gradient(ellipse at 50% 42%,#24101f 0%,#100912 48%,#050509 100%);
+ color:#fff;font-family:Georgia,serif;
+ display:flex;align-items:center;justify-content:center;
+}
+main{width:100%;text-align:center;position:relative;padding:12px}
+h1{
+ font-size:clamp(23px,6vw,34px);font-weight:normal;
+ letter-spacing:5px;color:#ffe0ed;
+ text-shadow:0 0 20px #ff5b9e;margin:0 0 5px;
+}
+canvas{display:block;width:min(100%,560px);height:auto;margin:auto}
+#message{
+ opacity:0;transform:translateY(20px);
+ transition:all 1.8s ease;margin-top:-5px;
+}
+#message.show{opacity:1;transform:translateY(0)}
+#message h2{
+ font-weight:normal;font-size:clamp(25px,7vw,38px);
+ color:#ffb5d1;text-shadow:0 0 22px #ff4d91;
+ margin:0 0 12px;
+}
+#message p{font-size:17px;line-height:1.7;color:#f5dce8}
+.hint{font-size:11px;letter-spacing:3px;color:#a98b9c}
+</style>
+</head>
+<body>
+<main>
+ <h1>ДЛЯ ТЕБЯ...</h1>
+ <canvas id="flower" width="700" height="700"></canvas>
+ <div id="message">
+  <h2>Любимая ❤️</h2>
+  <p>Ты моё самое красивое совпадение.<br>
+  И я бы снова выбрал тебя. Всегда.</p>
+  <div class="hint">ТЫ — МОЁ САМОЕ ДОРОГОЕ</div>
+ </div>
+</main>
+<script>
+const canvas=document.getElementById("flower");
+const ctx=canvas.getContext("2d");
+const W=700,H=700;
+const particles=[];
+const COUNT=2200;
+const words=["для тебя","любимая","♡","для тебя","моя любовь"];
+const colors=["#ffb6d2","#ff75ac","#ff4c91","#ffd8e8","#e98ab5","#fff0f6"];
+
+let time=0;
+let revealed=false;
+
+function random(a,b){return a+Math.random()*(b-a)}
+
+function flowerPoint(){
+ let x,y,angle,r,maxR;
+ do{
+  x=random(-225,225);
+  y=random(-225,225);
+  angle=Math.atan2(y,x);
+  r=Math.sqrt(x*x+y*y);
+  maxR=205*(0.28+0.72*Math.pow(Math.cos(4*angle),2));
+ }while(r>maxR);
+ return {x:x+350,y:y+285};
+}
+
+// Частички собираются в силуэт цветка
+for(let i=0;i<COUNT;i++){
+ const p=flowerPoint();
+ const type=Math.random();
+ particles.push({
+  x:random(0,W),
+  y:random(0,H),
+  tx:p.x,ty:p.y,
+  word:type<.13?"♡":words[Math.floor(Math.random()*words.length)],
+  color:colors[Math.floor(Math.random()*colors.length)],
+  size:random(5.5,9.5),
+  delay:random(0,2.3),
+  phase:random(0,Math.PI*2),
+  speed:random(.7,1.5)
+ });
+}
+
+// Текстовые частички стебля
+for(let i=0;i<170;i++){
+ let y=random(475,660);
+ let x=350+Math.sin((y-475)/40)*18+random(-5,5);
+ particles.push({
+  x:random(0,W),y:random(0,H),
+  tx:x,ty:y,
+  word:Math.random()<.3?"♡":"для тебя",
+  color:Math.random()<.5?"#a8c58c":"#e6a3bd",
+  size:random(5,8),
+  delay:random(1,3),
+  phase:random(0,6),
+  speed:1
+ });
+}
+
+// Листочки из маленьких деталей
+for(let i=0;i<120;i++){
+ let side=Math.random()<.5?-1:1;
+ let t=random(0,1);
+ let x=350+side*t*95;
+ let y=535-t*55+random(-9,9);
+ particles.push({
+  x:random(0,W),y:random(0,H),
+  tx:x,ty:y,
+  word:Math.random()<.5?"♡":"любимая",
+  color:"#b9c995",size:random(5,8),
+  delay:random(1,3),phase:random(0,6),speed:1
+ });
+}
+
+function draw(){
+ ctx.clearRect(0,0,W,H);
+ time+=0.012;
+
+ // Лёгкое свечение за цветком
+ let glow=ctx.createRadialGradient(350,285,15,350,285,260);
+ glow.addColorStop(0,"rgba(255,65,145,.13)");
+ glow.addColorStop(1,"rgba(255,65,145,0)");
+ ctx.fillStyle=glow;
+ ctx.fillRect(50,20,600,570);
+
+ for(const p of particles){
+  let progress=Math.min(1,Math.max(0,(time-p.delay)/2.5));
+  let ease=1-Math.pow(1-progress,3);
+  let breathe=Math.sin(time*1.7+p.phase)*1.8;
+
+  let x=p.x+(p.tx-p.x)*ease;
+  let y=p.y+(p.ty-p.y)*ease;
+
+  x+=Math.sin(time*p.speed+p.phase)*breathe*ease;
+  y+=Math.cos(time*p.speed+p.phase)*breathe*ease;
+
+  ctx.globalAlpha=.15+ease*.85;
+  ctx.fillStyle=p.color;
+  ctx.font=`${p.size}px Georgia`;
+  ctx.textAlign="center";
+  ctx.textBaseline="middle";
+  ctx.shadowColor=p.color;
+  ctx.shadowBlur=progress>.9?7:2;
+  ctx.fillText(p.word,x,y);
+ }
+ ctx.globalAlpha=1;
+ ctx.shadowBlur=0;
+
+ requestAnimationFrame(draw);
+}
+draw();
+
+function reveal(){
+ if(revealed)return;
+ revealed=true;
+ document.getElementById("message").classList.add("show");
+}
+setTimeout(reveal,9000);
+document.body.addEventListener("click",reveal);
+</script>
+</body>
+</html>
